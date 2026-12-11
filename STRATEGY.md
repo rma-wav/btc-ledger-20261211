@@ -1,15 +1,21 @@
 # Strategy
 
-Score is final BTC times one minus the worst drawdown, so the bot's first job is
-not to bleed: it sits in BTC unless one asset is clearly trending up against BTC.
+Score is final BTC times one minus the worst drawdown over a future 72-hour
+window (288 fifteen-minute steps), with three paid places. The bot therefore
+trades rarely and decisively instead of harvesting small moves through a 0.3%
+fee on every fill.
 
-- Per asset (ETH, SOL, RAY, all quoted in BTC) it tracks closes and keeps a fast
-  and a slow exponential average plus 4-hour momentum.
-- It holds at most one asset. Entry needs the fast average above the slow one by
-  a clear margin and positive momentum; among qualifying assets it takes the
-  strongest. Size scales with signal strength (40/60/80 percent of holdings).
-- Exit on trend break (fast average back under the slow one), a trailing stop
-  from the highest close since entry, or a hard stop. A short cooldown follows
-  every exit so one whipsaw does not chain into the next.
-- Everything is causal and deterministic: decisions use only candles already
-  seen, no randomness, no fitted schedule.
+- It sits in BTC until one of ETH, SOL, RAY (all quoted in BTC) closes above
+  its prior 48-candle (12-hour) high — a Donchian breakout. Among simultaneous
+  breakouts it takes the strongest, at 100% of holdings, one position at a time.
+- Exit is only a 4% trailing stop from the highest close since entry or a 5%
+  hard stop from the entry reference, followed by an 8-step cooldown. Wide
+  exits keep the bot in real trends and out of fee churn.
+- If no breakout ever fires, one small 20% round trip late in the window
+  satisfies the one-filled-trade eligibility bar at minimal cost.
+- Chosen by backtest on the practice window plus block-bootstrapped neutral
+  paths: breakout variants kept a fatter right tail and shallower median bleed
+  than EMA-trend, RSI mean-reversion, and tighter-stop variants, which paid
+  the fee too often. No parameter is fitted to the practice path's schedule.
+- Causal and deterministic: decisions use only candles already seen, no
+  randomness, no clock, no network.
